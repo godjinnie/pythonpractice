@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>업무 자동화 도구</title>
+<style>
+  :root{
+    --blue:#1b5faa; --blue-dark:#144a86; --bg:#f4f6fb; --card:#ffffff;
+    --line:#e2e7f0; --text:#1f2733; --muted:#6b7688; --ok:#1a9d63; --warn:#c0392b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Malgun Gothic","맑은 고딕",system-ui,sans-serif;background:var(--bg);color:var(--text)}
+  header{background:linear-gradient(135deg,var(--blue),var(--blue-dark));color:#fff;padding:22px 20px}
+  header h1{margin:0;font-size:22px}
+  header p{margin:6px 0 0;font-size:13px;opacity:.9}
+  .wrap{max-width:920px;margin:0 auto;padding:16px}
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+  .tabs button{border:1px solid var(--line);background:var(--card);color:var(--text);
+    padding:10px 14px;border-radius:10px;cursor:pointer;font-size:14px;font-weight:600}
+  .tabs button.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .panel{display:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .panel.active{display:block}
+  .panel h2{margin:0 0 4px;font-size:18px}
+  .panel .desc{color:var(--muted);font-size:13px;margin:0 0 16px}
+  label{font-size:13px;font-weight:600;display:block;margin:12px 0 6px}
+  textarea,input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;
+    font-size:14px;font-family:inherit;background:#fbfcfe}
+  textarea{min-height:130px;resize:vertical;line-height:1.5}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+  .row label{margin:0}
+  .chk{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;background:#eef3fb;
+    padding:8px 12px;border-radius:8px;cursor:pointer}
+  .chk input{width:auto}
+  .btn{background:var(--blue);color:#fff;border:none;padding:11px 18px;border-radius:10px;
+    font-size:14px;font-weight:700;cursor:pointer}
+  .btn:hover{background:var(--blue-dark)}
+  .btn.ghost{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+  .out{margin-top:14px;background:#f7f9fc;border:1px dashed var(--line);border-radius:10px;padding:12px;
+    font-size:14px;min-height:40px;white-space:pre-wrap;word-break:break-word}
+  .stat{color:var(--muted);font-size:12px;margin-top:6px}
+  table{border-collapse:collapse;width:100%;margin-top:12px;font-size:13px}
+  th,td{border:1px solid var(--line);padding:8px;text-align:left}
+  th{background:#eef3fb}
+  .todo li{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);
+    border-radius:10px;margin-bottom:8px;list-style:none}
+  .todo ul{padding:0;margin:12px 0}
+  .todo .txt{flex:1}
+  .todo .done{text-decoration:line-through;color:var(--muted)}
+  .todo .del{background:none;border:none;color:var(--warn);cursor:pointer;font-size:16px}
+  .big{font-size:26px;font-weight:800;color:var(--blue)}
+  .tip{background:#fff8e6;border:1px solid #f0e0a8;border-radius:10px;padding:10px 12px;font-size:12px;color:#7a5c00;margin-top:14px}
+  footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚡ 업무 자동화 도구</h1>
+  <p>설치 없이 브라우저에서 바로 쓰는 사무 자동화 모음 · 데이터는 내 컴퓨터 밖으로 나가지 않습니다</p>
+</header>
+
+<div class="wrap">
+  <div class="tabs">
+    <button class="active" data-tab="text">📋 텍스트 정리</button>
+    <button data-tab="table">🔢 표 · CSV 변환</button>
+    <button data-tab="replace">🔀 찾아 바꾸기</button>
+    <button data-tab="date">📅 날짜 · 점검주기</button>
+    <button data-tab="todo">✅ 오늘 할 일</button>
+  </div>
+
+  <!-- 1. 텍스트 정리 -->
+  <section class="panel active" id="text">
+    <h2>텍스트 정리</h2>
+    <p class="desc">붙여넣은 목록에서 중복·빈 줄 제거, 정렬, 앞뒤 공백 정리를 한 번에.</p>
+    <label>정리할 내용 (한 줄에 하나씩 붙여넣기)</label>
+    <textarea id="t_in" placeholder="예)&#10;홍길동&#10;김철수&#10;홍길동&#10;&#10;이영희"></textarea>
+    <div class="row">
+      <label class="chk"><input type="checkbox" id="t_dup" checked>중복 제거</label>
+      <label class="chk"><input type="checkbox" id="t_blank" checked>빈 줄 제거</label>
+      <label class="chk"><input type="checkbox" id="t_trim" checked>앞뒤 공백 정리</label>
+      <label class="chk"><input type="checkbox" id="t_sort">가나다 정렬</label>
+      <label class="chk"><input type="checkbox" id="t_num">번호 매기기</label>
+    </div>
+    <div class="row">
+      <button class="btn" onclick="runText()">정리하기</button>
+      <button class="btn ghost" onclick="copyOut('t_out')">결과 복사</button>
+    </div>
+    <div class="out" id="t_out"></div>
+    <div class="stat" id="t_stat"></div>
+  </section>
+
+  <!-- 2. 표/CSV -->
+  <section class="panel" id="table">
+    <h2>표 · CSV 변환</h2>
+    <p class="desc">엑셀에서 복사한 데이터(탭 구분)를 표로 미리 보고, CSV 파일로 저장.</p>
+    <label>엑셀 셀 범위를 복사해서 붙여넣으세요</label>
+    <textarea id="c_in" placeholder="엑셀에서 여러 칸을 드래그 → 복사(Ctrl+C) → 여기 붙여넣기(Ctrl+V)"></textarea>
+    <div class="row">
+      <button class="btn" onclick="runTable()">표로 보기</button>
+      <button class="btn ghost" onclick="downloadCSV()">CSV 파일 저장</button>
+    </div>
+    <div id="c_out"></div>
+    <div class="stat" id="c_stat"></div>
+  </section>
+
+  <!-- 3. 찾아 바꾸기 -->
+  <section class="panel" id="replace">
+    <h2>찾아 바꾸기 (일괄)</h2>
+    <p class="desc">긴 문서에서 특정 단어를 한꺼번에 다른 단어로 바꿉니다.</p>
+    <label>원본 내용</label>
+    <textarea id="r_in"></textarea>
+    <div class="row">
+      <div style="flex:1;min-width:160px"><label>찾을 단어</label><input id="r_find" placeholder="예) 홍길동"></div>
+      <div style="flex:1;min-width:160px"><label>바꿀 단어</label><input id="r_to" placeholder="예) ○○○"></div>
+    </div>
+    <div class="row">
+      <button class="btn" onclick="runReplace()">바꾸기</button>
+      <button class="btn ghost" onclick="copyOut('r_out')">결과 복사</button>
+    </div>
+    <div class="out" id="r_out"></div>
+    <div class="stat" id="r_stat"></div>
+  </section>
+
+  <!-- 4. 날짜 계산 -->
+  <section class="panel" id="date">
+    <h2>날짜 · 점검주기 계산</h2>
+    <p class="desc">두 날짜 사이 일수, 그리고 점검 후 다음 점검 예정일을 계산합니다.</p>
+
+    <div class="row">
+      <div style="flex:1;min-width:150px"><label>시작 날짜</label><input type="date" id="d_from"></div>
+      <div style="flex:1;min-width:150px"><label>종료 날짜</label><input type="date" id="d_to"></div>
+    </div>
+    <button class="btn" onclick="runDiff()">기간 계산</button>
+    <div class="out" id="d_out1"></div>
+
+    <hr style="border:none;border-top:1px solid var(--line);margin:20px 0">
+
+    <div class="row">
+      <div style="flex:1;min-width:150px"><label>최근 점검일</label><input type="date" id="d_base"></div>
+      <div style="flex:1;min-width:150px">
+        <label>점검 주기</label>
+        <select id="d_cycle">
+          <option value="30">1개월 (30일)</option>
+          <option value="90">3개월 (분기)</option>
+          <option value="180">6개월 (반기)</option>
+          <option value="365" selected>1년</option>
+          <option value="730">2년</option>
+          <option value="1095">3년</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn" onclick="runCycle()">다음 점검일 계산</button>
+    <div class="out" id="d_out2"></div>
+  </section>
+
+  <!-- 5. 할 일 -->
+  <section class="panel" id="todo">
+    <h2>오늘 할 일</h2>
+    <p class="desc">이 컴퓨터·브라우저에 자동 저장됩니다. 창을 닫아도 남아 있어요.</p>
+    <div class="row">
+      <input id="todo_in" placeholder="할 일을 입력하고 Enter" onkeydown="if(event.key==='Enter')addTodo()">
+      <button class="btn" onclick="addTodo()">추가</button>
+    </div>
+    <div class="todo"><ul id="todo_list"></ul></div>
+    <div class="stat" id="todo_stat"></div>
+  </section>
+
+  <div class="tip">💡 <b>초보자 팁</b> · 이 파일 하나만 있으면 됩니다. 바탕화면에 두고 더블클릭하면 열려요. 인터넷 연결 없이도 작동하고, 입력한 내용은 어디로도 전송되지 않습니다.</div>
+</div>
+
+<footer>브라우저 업무 자동화 도구 · 오프라인 작동 · 개인정보 안전</footer>
+
+<script>
+// ----- 탭 전환 -----
+document.querySelectorAll('.tabs button').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById(b.dataset.tab).classList.add('active');
+  };
+});
+
+function copyOut(id){
+  const el=document.getElementById(id);
+  navigator.clipboard.writeText(el.innerText).then(()=>{
+    const old=el.style.background; el.style.background='#e6f6ec';
+    setTimeout(()=>el.style.background=old,400);
+  });
+}
+
+// ----- 1. 텍스트 정리 -----
+function runText(){
+  let lines=document.getElementById('t_in').value.split('\n');
+  if(document.getElementById('t_trim').checked) lines=lines.map(l=>l.trim());
+  if(document.getElementById('t_blank').checked) lines=lines.filter(l=>l!=='');
+  if(document.getElementById('t_dup').checked) lines=[...new Set(lines)];
+  if(document.getElementById('t_sort').checked) lines.sort((a,b)=>a.localeCompare(b,'ko'));
+  if(document.getElementById('t_num').checked) lines=lines.map((l,i)=>(i+1)+'. '+l);
+  document.getElementById('t_out').innerText=lines.join('\n');
+  document.getElementById('t_stat').innerText='결과: '+lines.length+'줄';
+}
+
+// ----- 2. 표/CSV -----
+let csvRows=[];
+function parseTable(){
+  const raw=document.getElementById('c_in').value.trim();
+  if(!raw){csvRows=[];return;}
+  csvRows=raw.split('\n').map(r=>r.split('\t'));
+}
+function runTable(){
+  parseTable();
+  const out=document.getElementById('c_out');
+  if(!csvRows.length){out.innerHTML='';document.getElementById('c_stat').innerText='';return;}
+  let html='<table><thead><tr>';
+  csvRows[0].forEach(c=>html+='<th>'+esc(c)+'</th>');
+  html+='</tr></thead><tbody>';
+  csvRows.slice(1).forEach(r=>{
+    html+='<tr>';r.forEach(c=>html+='<td>'+esc(c)+'</td>');html+='</tr>';
+  });
+  html+='</tbody></table>';
+  out.innerHTML=html;
+  document.getElementById('c_stat').innerText=csvRows.length+'행 · 첫 줄은 제목으로 표시됩니다';
+}
+function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function downloadCSV(){
+  parseTable();
+  if(!csvRows.length){alert('먼저 데이터를 붙여넣으세요.');return;}
+  const csv=csvRows.map(r=>r.map(c=>'"'+(c||'').replace(/"/g,'""')+'"').join(',')).join('\n');
+  const blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='데이터_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+}
+
+// ----- 3. 찾아 바꾸기 -----
+function runReplace(){
+  const src=document.getElementById('r_in').value;
+  const f=document.getElementById('r_find').value;
+  const t=document.getElementById('r_to').value;
+  if(!f){document.getElementById('r_out').innerText=src;return;}
+  let cnt=0;
+  const res=src.split(f).join(t);
+  cnt=src.split(f).length-1;
+  document.getElementById('r_out').innerText=res;
+  document.getElementById('r_stat').innerText=cnt+'곳을 바꿨습니다.';
+}
+
+// ----- 4. 날짜 -----
+function runDiff(){
+  const a=document.getElementById('d_from').value, b=document.getElementById('d_to').value;
+  if(!a||!b){document.getElementById('d_out1').innerText='두 날짜를 모두 선택하세요.';return;}
+  const days=Math.round((new Date(b)-new Date(a))/86400000);
+  document.getElementById('d_out1').innerHTML='<span class="big">'+Math.abs(days)+'일</span>  ('+(Math.abs(days)/7).toFixed(1)+'주 · 약 '+Math.round(Math.abs(days)/30)+'개월)';
+}
+function runCycle(){
+  const base=document.getElementById('d_base').value;
+  const cyc=parseInt(document.getElementById('d_cycle').value);
+  if(!base){document.getElementById('d_out2').innerText='최근 점검일을 선택하세요.';return;}
+  const d=new Date(base); d.setDate(d.getDate()+cyc);
+  const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),dd=String(d.getDate()).padStart(2,'0');
+  const week=['일','월','화','수','목','금','토'][d.getDay()];
+  const left=Math.round((d-new Date().setHours(0,0,0,0))/86400000);
+  document.getElementById('d_out2').innerHTML='다음 점검 예정일<br><span class="big">'+y+'-'+m+'-'+dd+' ('+week+')</span><br>'+(left>=0?'오늘부터 '+left+'일 남음':Math.abs(left)+'일 지남 ⚠️');
+}
+
+// ----- 5. 할 일 (localStorage) -----
+function loadTodos(){try{return JSON.parse(localStorage.getItem('todos')||'[]');}catch(e){return[];}}
+function saveTodos(t){localStorage.setItem('todos',JSON.stringify(t));}
+function renderTodos(){
+  const list=document.getElementById('todo_list'), t=loadTodos();
+  list.innerHTML='';
+  t.forEach((it,i)=>{
+    const li=document.createElement('li');
+    li.innerHTML='<input type="checkbox" '+(it.done?'checked':'')+' onchange="toggleTodo('+i+')">'+
+      '<span class="txt '+(it.done?'done':'')+'">'+esc(it.text)+'</span>'+
+      '<button class="del" onclick="delTodo('+i+')">✕</button>';
+    list.appendChild(li);
+  });
+  const done=t.filter(x=>x.done).length;
+  document.getElementById('todo_stat').innerText='전체 '+t.length+'개 · 완료 '+done+'개';
+}
+function addTodo(){
+  const inp=document.getElementById('todo_in'); const v=inp.value.trim();
+  if(!v)return; const t=loadTodos(); t.push({text:v,done:false}); saveTodos(t); inp.value=''; renderTodos();
+}
+function toggleTodo(i){const t=loadTodos();t[i].done=!t[i].done;saveTodos(t);renderTodos();}
+function delTodo(i){const t=loadTodos();t.splice(i,1);saveTodos(t);renderTodos();}
+renderTodos();
+</script>
+</body>
+</html>
